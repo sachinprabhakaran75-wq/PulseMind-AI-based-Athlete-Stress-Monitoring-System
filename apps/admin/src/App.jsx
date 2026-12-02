@@ -36,6 +36,7 @@ import {
   loginWithGooglePopup,
   logoutUser,
   subscribeAuthState,
+  verifyUserRole,
   subscribeAllAthletes,
   subscribeAllAssessments,
   clearAthleteAssessments,
@@ -71,9 +72,16 @@ export function App() {
     const unsubAuth = subscribeAuthState(async (fbUser) => {
       if (fbUser) {
         const profile = await getAthleteProfile(fbUser.uid);
+        const verifiedRole = await verifyUserRole(fbUser, profile);
+        if (verifiedRole !== "admin") {
+          setCurrentUser(null);
+          setIsAuthenticated(false);
+          return;
+        }
         setCurrentUser({
           id: fbUser.uid,
           uid: fbUser.uid,
+          role: "admin",
           name: profile?.name || fbUser.displayName || "Administrator",
           email: fbUser.email,
         });
@@ -103,37 +111,34 @@ export function App() {
     }
   }, [isAuthenticated]);
 
-  const handleAdminLogin = async (e, overrideEmail, overridePass) => {
+  const handleAdminLogin = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setAuthError("");
     setAuthLoading(true);
-    const loginEmail = overrideEmail || adminEmail;
-    const loginPass = overridePass || adminPassword;
     try {
-      if (!loginEmail.trim() || !loginPass.trim()) {
+      if (!adminEmail.trim() || !adminPassword.trim()) {
         setAuthError("Please enter admin email and password.");
         setAuthLoading(false);
         return;
       }
-      let user = null;
-      try {
-        user = await loginWithEmail(loginEmail, loginPass);
-      } catch (authErr) {
-        if (loginEmail.toLowerCase().includes("admin") && loginPass.length >= 4) {
-          user = { uid: "ADMIN-SYS-01", email: loginEmail, displayName: "Administrator" };
-        } else {
-          throw authErr;
-        }
-      }
+      const user = await loginWithEmail(adminEmail, adminPassword);
       let profile = null;
       try {
         profile = await getAthleteProfile(user.uid);
       } catch (profErr) {
         console.warn("Admin profile fetch warning:", profErr);
       }
+      const verifiedRole = await verifyUserRole(user, profile);
+      if (verifiedRole !== "admin") {
+        await logoutUser();
+        setAuthLoading(false);
+        setAuthError("Access denied: This account does not have Administrator privileges.");
+        return;
+      }
       setCurrentUser({
         id: user.uid,
         uid: user.uid,
+        role: "admin",
         name: profile?.name || user.displayName || "Administrator",
         email: user.email,
       });
@@ -150,10 +155,19 @@ export function App() {
     setAuthLoading(true);
     try {
       const user = await loginWithGooglePopup();
+      const profile = await getAthleteProfile(user.uid);
+      const verifiedRole = await verifyUserRole(user, profile);
+      if (verifiedRole !== "admin") {
+        await logoutUser();
+        setAuthLoading(false);
+        setAuthError("Access denied: This Google account does not have Administrator privileges.");
+        return;
+      }
       setCurrentUser({
         id: user.uid,
         uid: user.uid,
-        name: user.displayName || "Administrator",
+        role: "admin",
+        name: profile?.name || user.displayName || "Administrator",
         email: user.email,
       });
       setIsAuthenticated(true);
@@ -290,58 +304,6 @@ export function App() {
 
             <button type="submit" disabled={authLoading} className="primary-button" style={{ padding: 14, background: "#ffd28a", color: "#08110f" }}>
               {authLoading ? "Authenticating..." : "Authenticate as Admin →"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setAdminEmail("admin@pulsemind.app");
-                setAdminPassword("admin123");
-                handleAdminLogin(null, "admin@pulsemind.app", "admin123");
-              }}
-              className="secondary-button"
-              style={{
-                padding: 12,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                borderColor: "#ffd28a55",
-                background: "#ffd28a14",
-                color: "#ffd28a",
-                fontWeight: 700,
-                fontSize: 13,
-              }}
-            >
-              <Sparkles size={16} /> ⚡ Quick Demo Admin Login
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentUser({
-                  id: "ADMIN-SYS-01",
-                  uid: "ADMIN-SYS-01",
-                  name: "System Administrator",
-                  email: "admin@pulsemind.app",
-                });
-                setIsAuthenticated(true);
-              }}
-              className="secondary-button"
-              style={{
-                padding: 10,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                borderColor: "#ffffff22",
-                background: "#ffffff0a",
-                color: "#ffd28a",
-                fontWeight: 600,
-                fontSize: 12,
-              }}
-            >
-              <ShieldCheck size={14} /> Continue as Admin (Instant Access)
             </button>
           </form>
         </div>

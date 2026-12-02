@@ -93,6 +93,7 @@ import {
   resetUserPassword,
   logoutUser,
   subscribeAuthState,
+  verifyUserRole,
   saveAthleteProfile,
   getAthleteProfile,
   saveAssessment,
@@ -493,9 +494,10 @@ function ClientLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
       } catch (profErr) {
         console.warn("Could not fetch initial profile, using defaults:", profErr);
       }
+      const verifiedRole = await verifyUserRole(user, profile);
       setLoading(false);
       onLoginSuccess({
-        role: profile?.role || "client",
+        role: verifiedRole,
         id: user.uid,
         uid: user.uid,
         name: profile?.name || user.displayName || user.email?.split("@")[0] || "Athlete",
@@ -522,51 +524,7 @@ function ClientLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
     }
     try {
       setLoading(true);
-      let user = null;
-      try {
-        user = await loginWithEmail(loginEmail, loginPass);
-      } catch (authErr) {
-        const errCode = authErr?.code || "";
-        const errMsg = authErr?.message || "";
-        
-        // If user not found, try auto-registering if pass length is >= 6
-        if (
-          (errCode === "auth/user-not-found" ||
-            errCode === "auth/invalid-credential" ||
-            errMsg.includes("invalid-credential") ||
-            errMsg.includes("user-not-found")) &&
-          loginPass.length >= 6
-        ) {
-          try {
-            user = await registerWithEmail(loginEmail, loginPass, {
-              name: loginEmail.split("@")[0],
-              role: "client",
-            });
-          } catch (regErr) {
-            console.warn("Auto-register fallback failed, using offline fallback:", regErr);
-          }
-        }
-        
-        // If Firebase network times out, is blocked, or demo account is used, fallback gracefully
-        if (!user) {
-          if (
-            errCode === "auth/timeout" ||
-            errCode === "auth/network-request-failed" ||
-            errCode === "auth/configuration-not-found" ||
-            loginEmail.includes("pulsemind.app") ||
-            loginEmail.includes("demo") ||
-            loginEmail.includes("marcus")
-          ) {
-            user = {
-              uid: "ATH-" + Math.abs(loginEmail.split("").reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0)).toString(36).toUpperCase(),
-              email: loginEmail,
-              displayName: loginEmail.split("@")[0],
-            };
-          } else {
-            throw authErr;
-          }
-        }
-      }
+      const user = await loginWithEmail(loginEmail, loginPass);
 
       let profile = null;
       try {
@@ -574,10 +532,11 @@ function ClientLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
       } catch (profErr) {
         console.warn("getAthleteProfile non-blocking error in login:", profErr);
       }
+      const verifiedRole = await verifyUserRole(user, profile);
 
       setLoading(false);
       onLoginSuccess({
-        role: profile?.role || "client",
+        role: verifiedRole,
         id: user.uid,
         uid: user.uid,
         name: profile?.name || user.displayName || loginEmail.split("@")[0],
@@ -591,30 +550,14 @@ function ClientLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
     } catch (err) {
       setLoading(false);
       const code = err?.code || "";
-      if (code === "auth/invalid-credential" || code === "auth/wrong-password") {
-        setErrorMessage("Invalid email or password. Please try again.");
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+        setErrorMessage("Invalid email or password. Please try again or create an account.");
       } else if (code === "auth/timeout" || code === "auth/network-request-failed") {
-        setErrorMessage("Network timeout. You can use 'Instant Guest Access' below to proceed offline.");
+        setErrorMessage("Network timeout. Please check your internet connection and try again.");
       } else {
         setErrorMessage(err?.message || "Login failed. Please check your credentials.");
       }
     }
-  };
-
-  const handleInstantGuestLogin = () => {
-    setLoading(false);
-    onLoginSuccess({
-      role: "client",
-      id: "ATH-DEMO-01",
-      uid: "ATH-DEMO-01",
-      name: "Marcus Vance",
-      email: "marcus.vance@pulsemind.app",
-      age: 24,
-      gender: "Male",
-      trainingLevel: "Elite Pro",
-      sport: "Football",
-      phone: "+1 (555) 234-5678",
-    });
   };
 
   const handleRegister = async () => {
@@ -623,35 +566,20 @@ function ClientLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
       setErrorMessage("Please fill all required fields (Name, Email, Password).");
       return;
     }
+    if (password.trim().length < 8) {
+      setErrorMessage("Password must be at least 8 characters long.");
+      return;
+    }
     try {
       setLoading(true);
-      let user = null;
-      try {
-        user = await registerWithEmail(email.trim(), password.trim(), {
-          name: regName.trim(),
-          age: parseInt(regAge, 10) || null,
-          gender: regGender,
-          trainingLevel: regTrainingLevel,
-          sport: regSport.trim() || "General Athletics",
-          phone: regPhone.trim(),
-          role: "client",
-        });
-      } catch (regErr) {
-        if (regErr?.code === "auth/email-already-in-use") {
-          user = await loginWithEmail(email.trim(), password.trim());
-        } else if (
-          regErr?.code === "auth/timeout" ||
-          regErr?.code === "auth/network-request-failed"
-        ) {
-          user = {
-            uid: "ATH-" + Date.now().toString(36).toUpperCase(),
-            email: email.trim(),
-            displayName: regName.trim(),
-          };
-        } else {
-          throw regErr;
-        }
-      }
+      const user = await registerWithEmail(email.trim(), password.trim(), {
+        name: regName.trim(),
+        age: parseInt(regAge, 10) || null,
+        gender: regGender,
+        trainingLevel: regTrainingLevel,
+        sport: regSport.trim() || "General Athletics",
+        phone: regPhone.trim(),
+      });
 
       setLoading(false);
       onLoginSuccess({
@@ -668,7 +596,12 @@ function ClientLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
       });
     } catch (err) {
       setLoading(false);
-      setErrorMessage(err?.message || "Registration failed. Please check your credentials.");
+      const code = err?.code || "";
+      if (code === "auth/email-already-in-use") {
+        setErrorMessage("An account with this email already exists. Please sign in instead.");
+      } else {
+        setErrorMessage(err?.message || "Registration failed. Please check your credentials.");
+      }
     }
   };
 
@@ -923,57 +856,6 @@ function ClientLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
                   : "Don't have an account? Create Account"}
               </Text>
             </TouchableOpacity>
-
-            {/* Quick Demo Athlete Button */}
-            {!isRegisterMode && (
-              <>
-                <TouchableOpacity
-                  style={{
-                    marginTop: 12,
-                    paddingVertical: 12,
-                    borderRadius: 14,
-                    borderWidth: 1,
-                    borderColor: colors.mint + "55",
-                    backgroundColor: colors.mint + "14",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexDirection: "row",
-                    gap: 6,
-                  }}
-                  onPress={() => {
-                    setEmail("test@example.com");
-                    setPassword("password123");
-                    handleLogin("test@example.com", "password123");
-                  }}
-                >
-                  <Sparkles color={colors.mint} size={15} />
-                  <Text style={{ color: colors.mint, fontSize: 13, fontWeight: "700" }}>
-                    ⚡ Quick Demo Athlete Login
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    marginTop: 8,
-                    paddingVertical: 10,
-                    borderRadius: 14,
-                    borderWidth: 1,
-                    borderColor: "#ffffff22",
-                    backgroundColor: "#ffffff0a",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexDirection: "row",
-                    gap: 6,
-                  }}
-                  onPress={handleInstantGuestLogin}
-                >
-                  <User color={colors.textSecondary} size={15} />
-                  <Text style={{ color: colors.textSecondary, fontSize: 13, fontWeight: "600" }}>
-                    Continue as Guest Athlete (Instant)
-                  </Text>
-                </TouchableOpacity>
-              </>
-            )}
           </GlassCard>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1050,32 +932,32 @@ function AdminLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleAdminLogin = async (overrideEmail, overridePass) => {
+  const handleAdminLogin = async () => {
     setErrorMessage("");
-    const loginEmail = typeof overrideEmail === "string" ? overrideEmail : adminId;
-    const loginPass = typeof overridePass === "string" ? overridePass : password;
-    if (!loginEmail.trim() || !loginPass.trim()) {
+    const loginEmail = adminId.trim();
+    const loginPass = password;
+    if (!loginEmail || !loginPass.trim()) {
       setErrorMessage("Please enter Admin Email and Password.");
       return;
     }
     try {
       setLoading(true);
-      let user = null;
-      try {
-        user = await loginWithEmail(loginEmail, loginPass);
-      } catch (authErr) {
-        if (loginEmail.toLowerCase().includes("admin") && loginPass.length >= 4) {
-          user = { uid: "ADMIN-SYS-01", email: loginEmail, displayName: "Lead Director" };
-        } else {
-          throw authErr;
-        }
-      }
+      const user = await loginWithEmail(loginEmail, loginPass);
       let profile = null;
       try {
         profile = await getAthleteProfile(user.uid);
       } catch (profErr) {
-        console.warn("getAthleteProfile non-blocking error in admin login:", profErr);
+        console.warn("getAthleteProfile error in admin login:", profErr);
       }
+
+      const verifiedRole = await verifyUserRole(user, profile);
+      if (verifiedRole !== "admin") {
+        await logoutUser();
+        setLoading(false);
+        setErrorMessage("Access denied: This account does not have Administrator privileges.");
+        return;
+      }
+
       setLoading(false);
       onLoginSuccess({
         role: "admin",
@@ -1228,63 +1110,6 @@ function AdminLoginScreen({ onLoginSuccess, onBackToRoleSelection }) {
                   <ChevronRight color="#1a1202" size={18} />
                 </>
               )}
-            </TouchableOpacity>
-
-            {/* Quick Demo Admin Button */}
-            <TouchableOpacity
-              style={{
-                marginTop: 12,
-                paddingVertical: 12,
-                borderRadius: 14,
-                borderWidth: 1,
-                borderColor: colors.adminGold + "55",
-                backgroundColor: colors.adminGold + "14",
-                alignItems: "center",
-                justifyContent: "center",
-                flexDirection: "row",
-                gap: 6,
-              }}
-              onPress={() => {
-                setAdminId("admin@pulsemind.app");
-                setPassword("admin123");
-                handleAdminLogin("admin@pulsemind.app", "admin123");
-              }}
-            >
-              <Sparkles color={colors.adminGold} size={15} />
-              <Text style={{ color: colors.adminGold, fontSize: 13, fontWeight: "700" }}>
-                ⚡ Quick Demo Admin Login
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={{
-                marginTop: 8,
-                paddingVertical: 10,
-                borderRadius: 14,
-                borderWidth: 1,
-                borderColor: "#ffffff22",
-                backgroundColor: "#ffffff0a",
-                alignItems: "center",
-                justifyContent: "center",
-                flexDirection: "row",
-                gap: 6,
-              }}
-              onPress={() => {
-                setLoading(false);
-                onLoginSuccess({
-                  role: "admin",
-                  id: "ADMIN-SYS-01",
-                  uid: "ADMIN-SYS-01",
-                  name: "System Administrator",
-                  email: "admin@pulsemind.app",
-                  title: "Lead Sports Physiologist & Team Director",
-                });
-              }}
-            >
-              <Shield color={colors.adminGold} size={15} />
-              <Text style={{ color: colors.adminGold, fontSize: 13, fontWeight: "600" }}>
-                Continue as Admin (Instant Access)
-              </Text>
             </TouchableOpacity>
           </GlassCard>
         </ScrollView>
@@ -4211,10 +4036,11 @@ export default function App() {
 
         try {
           const profile = await getAthleteProfile(fbUser.uid);
+          const verifiedRole = await verifyUserRole(fbUser, profile);
           const userData = {
             id: fbUser.uid,
             uid: fbUser.uid,
-            role: profile?.role || "client",
+            role: verifiedRole,
             name: profile?.name || fbUser.displayName || fbUser.email?.split("@")[0] || "Athlete",
             email: fbUser.email,
             age: profile?.age || 24,
@@ -4226,7 +4052,10 @@ export default function App() {
           setCurrentUser(userData);
           setCurrentScreen((prev) => {
             if (prev === "splash" || prev === "role_selection" || prev === "client_login" || prev === "admin_login") {
-              return userData.role === "admin" ? "admin_app" : "client_app";
+              if (prev === "admin_login" && verifiedRole !== "admin") {
+                return prev;
+              }
+              return verifiedRole === "admin" ? "admin_app" : "client_app";
             }
             return prev;
           });

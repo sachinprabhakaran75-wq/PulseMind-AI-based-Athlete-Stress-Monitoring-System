@@ -248,29 +248,25 @@ export function withAuthTimeout(promise, ms = 7000, errorMsg = "Authentication t
   ]);
 }
 
-// Helper to safely decode Google ID Token JWT payload if Firebase Auth service is offline or not configured
-function decodeGoogleIdToken(idToken) {
-  try {
-    if (!idToken || typeof idToken !== "string") return null;
-    const parts = idToken.split(".");
-    if (parts.length < 2) return null;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    let jsonStr = "";
-    if (typeof atob === "function") {
-      jsonStr = atob(base64);
-    } else if (typeof Buffer !== "undefined") {
-      jsonStr = Buffer.from(base64, "base64").toString("utf8");
-    }
-    return JSON.parse(jsonStr);
-  } catch (e) {
-    return null;
-  }
-}
-
 // ----------------------------------------------------
 // Authentication Helpers
 // ----------------------------------------------------
+
+export async function verifyUserRole(fbUser, profile = null) {
+  if (!fbUser) return "client";
+  try {
+    if (typeof fbUser.getIdTokenResult === "function") {
+      const tokenResult = await fbUser.getIdTokenResult();
+      const claims = tokenResult?.claims || {};
+      if (claims.admin === true || claims.role === "admin") {
+        return "admin";
+      }
+    }
+  } catch (e) {
+    console.warn("Could not read Firebase custom claims:", e?.message || e);
+  }
+  return profile?.role === "admin" ? "admin" : "client";
+}
 
 export async function loginWithEmail(email, password) {
   let s = getFirebaseServices();
@@ -287,25 +283,16 @@ export async function loginWithEmail(email, password) {
     }
   }
 
-  if (auth) {
-    try {
-      const credential = await withAuthTimeout(
-        signInWithEmailAndPassword(auth, email.trim(), password),
-        7000,
-        "Sign-in timed out. Please check your network connection."
-      );
-      return credential.user;
-    } catch (authErr) {
-      throw authErr;
-    }
+  if (!auth) {
+    throw new Error("Authentication service is unavailable. Please check your connection and try again.");
   }
 
-  // Graceful offline fallback
-  return {
-    uid: "ATH-" + Math.abs(email.split("").reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0)).toString(36).toUpperCase(),
-    email: email.trim(),
-    displayName: email.split("@")[0],
-  };
+  const credential = await withAuthTimeout(
+    signInWithEmailAndPassword(auth, email.trim(), password),
+    7000,
+    "Sign-in timed out. Please check your network connection."
+  );
+  return credential.user;
 }
 
 export async function registerWithEmail(email, password, profileData = {}) {
@@ -325,35 +312,25 @@ export async function registerWithEmail(email, password, profileData = {}) {
     }
   }
 
-  let user = null;
-  if (auth) {
+  if (!auth) {
+    throw new Error("Authentication service is unavailable. Please check your connection and try again.");
+  }
+
+  const credential = await withAuthTimeout(
+    createUserWithEmailAndPassword(auth, email.trim(), password),
+    7000,
+    "Registration timed out. Please check your network connection."
+  );
+  const user = credential.user;
+  if (profileData.name && user) {
     try {
-      const credential = await withAuthTimeout(
-        createUserWithEmailAndPassword(auth, email.trim(), password),
-        7000,
-        "Registration timed out. Please check your network connection."
-      );
-      user = credential.user;
-      if (profileData.name && user) {
-        try {
-          await updateProfile(user, { displayName: profileData.name });
-        } catch (err) {
-          console.warn("Failed to update user displayName:", err);
-        }
-      }
-    } catch (authErr) {
-      throw authErr;
+      await updateProfile(user, { displayName: profileData.name });
+    } catch (err) {
+      console.warn("Failed to update user displayName:", err);
     }
   }
 
-  if (!user) {
-    user = {
-      uid: "ATH-" + Math.abs(email.split("").reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0)).toString(36).toUpperCase(),
-      email: email.trim(),
-      displayName: profileData.name || email.split("@")[0],
-    };
-  }
-
+  // Always enforce "client" role on self-registration; admin roles must be granted server-side.
   const athleteDoc = {
     id: user.uid,
     uid: user.uid,
@@ -364,7 +341,7 @@ export async function registerWithEmail(email, password, profileData = {}) {
     trainingLevel: profileData.trainingLevel || "Elite Pro",
     sport: profileData.sport || "General Athletics",
     phone: profileData.phone || "",
-    role: profileData.role || "client",
+    role: "client",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -402,66 +379,20 @@ export async function loginWithGoogleCredential(idToken, accessToken) {
     }
   }
 
-  let user = null;
-
-  // 1. Attempt standard Firebase credential sign-in if auth service is active
-  if (auth && (idToken || accessToken)) {
-    try {
-      const credential = GoogleAuthProvider.credential(idToken || null, accessToken || null);
-      const userCredential = await withAuthTimeout(
-        signInWithCredential(auth, credential),
-        8000,
-        "Google Sign-In verification timed out."
-      );
-      user = userCredential.user;
-    } catch (firebaseGoogleErr) {
-      console.warn("Firebase Google credential sign-in warning (using decoded token fallback):", firebaseGoogleErr?.message || firebaseGoogleErr);
-    }
+  if (!auth) {
+    throw new Error("Authentication service is unavailable. Please try again.");
+  }
+  if (!idToken && !accessToken) {
+    throw new Error("No Google authentication tokens were received.");
   }
 
-  // 2. Fallback: Parse Google ID Token directly if Firebase Auth backend rejected or is unconfigured
-  if (!user && idToken) {
-    const decoded = decodeGoogleIdToken(idToken);
-    if (decoded) {
-      user = {
-        uid: decoded.sub || "GOOGLE-" + Date.now().toString(36).toUpperCase(),
-        email: decoded.email || "google.athlete@pulsemind.app",
-        displayName: decoded.name || decoded.given_name || "Google Athlete",
-        photoURL: decoded.picture || "",
-        phoneNumber: "",
-      };
-    }
-  }
-
-  // 3. Fallback: Parse Access Token profile if only access token exists
-  if (!user && accessToken) {
-    try {
-      const userInfoRes = await fetch("https://www.googleapis.com/userinfo/v2/me", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (userInfoRes.ok) {
-        const info = await userInfoRes.json();
-        user = {
-          uid: info.id || "GOOGLE-" + Date.now().toString(36).toUpperCase(),
-          email: info.email || "google.athlete@pulsemind.app",
-          displayName: info.name || "Google Athlete",
-          photoURL: info.picture || "",
-          phoneNumber: "",
-        };
-      }
-    } catch (tokenErr) {
-      console.warn("Google userinfo fetch fallback warning:", tokenErr);
-    }
-  }
-
-  if (!user) {
-    user = {
-      uid: "GOOGLE-ATHLETE-" + Date.now().toString(36).toUpperCase(),
-      email: "athlete@pulsemind.app",
-      displayName: "Google Athlete",
-      photoURL: "",
-    };
-  }
+  const credential = GoogleAuthProvider.credential(idToken || null, accessToken || null);
+  const userCredential = await withAuthTimeout(
+    signInWithCredential(auth, credential),
+    8000,
+    "Google Sign-In verification timed out."
+  );
+  const user = userCredential.user;
 
   const defaultProfile = {
     id: user.uid,
@@ -558,9 +489,25 @@ export async function resetUserPassword(email) {
 
 export async function logoutUser() {
   const s = getFirebaseServices();
+  const uid = s?.auth?.currentUser?.uid;
   if (s && s.auth) {
     await signOut(s.auth);
   }
+  try {
+    memoryCache.clear();
+    const keysToRemove = ["athletes_all", "assessments_all"];
+    if (uid) {
+      keysToRemove.push(`athlete_profile_${uid}`, `assessments_${uid}`);
+    }
+    if (ReactNativeAsyncStorage && typeof ReactNativeAsyncStorage.multiRemove === "function") {
+      await ReactNativeAsyncStorage.multiRemove(keysToRemove);
+    } else if (ReactNativeAsyncStorage && typeof ReactNativeAsyncStorage.removeItem === "function") {
+      await Promise.all(keysToRemove.map((k) => ReactNativeAsyncStorage.removeItem(k)));
+    }
+    if (typeof localStorage !== "undefined") {
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    }
+  } catch (e) {}
 }
 
 export function subscribeAuthState(callback) {
@@ -574,14 +521,20 @@ export function subscribeAuthState(callback) {
 // ----------------------------------------------------
 
 export async function saveAthleteProfile(uid, profileData) {
+  // Strip privileged/immutable identity fields so clients cannot alter their role or uid.
+  const { role: _ignoredRole, id: _ignoredId, uid: _ignoredUid, ...safeProfileData } = profileData || {};
+  const existingCached = await getLocalCache(`athlete_profile_${uid}`);
   const updatedData = {
-    ...profileData,
+    ...safeProfileData,
     uid,
     id: uid,
     updatedAt: new Date().toISOString(),
   };
 
-  await setLocalCache(`athlete_profile_${uid}`, updatedData);
+  await setLocalCache(`athlete_profile_${uid}`, {
+    ...(existingCached || {}),
+    ...updatedData,
+  });
 
   const s = getFirebaseServices();
   if (s && s.db) {
@@ -766,41 +719,12 @@ export async function getAllAthletes() {
 }
 
 export function subscribeAllAthletes(callback) {
-  const fallbackAthletes = [
-    {
-      id: "ATH-DEMO-01",
-      name: "Marcus Vance",
-      sport: "Football",
-      trainingLevel: "Elite Pro",
-      stressCategory: "LOW",
-      lastAssessmentDate: new Date().toISOString(),
-      gender: "Male",
-      age: 24,
-    },
-    {
-      id: "ATH-DEMO-02",
-      name: "Elena Rostova",
-      sport: "Track & Field",
-      trainingLevel: "Varsity",
-      stressCategory: "MODERATE",
-      lastAssessmentDate: new Date(Date.now() - 3600000).toISOString(),
-      gender: "Female",
-      age: 22,
-    },
-    {
-      id: "ATH-DEMO-03",
-      name: "Darius Thorne",
-      sport: "Basketball",
-      trainingLevel: "Elite Pro",
-      stressCategory: "HIGH",
-      lastAssessmentDate: new Date(Date.now() - 7200000).toISOString(),
-      gender: "Male",
-      age: 27,
-    },
-  ];
-
   getLocalCache("athletes_all").then((cached) => {
-    callback(cached && cached.length > 0 ? cached : fallbackAthletes);
+    if (cached && cached.length > 0) {
+      callback(cached);
+    } else {
+      callback([]);
+    }
   });
 
   const s = getFirebaseServices();

@@ -89,7 +89,17 @@ Copy `.env.example` to `.env` (or `.env.local` for Vite apps) in each app you pl
 
 > **Security Note:** Never commit `.env` files, Firebase Admin SDK service-account JSON credentials, or personal Wi-Fi passwords to version control.
 
-### 4. Run the Mobile App (Android)
+### 4. Deploy Firestore Security Rules & Grant Admin Access
+
+Deploy the strict security rules included in `firestore.rules` (which restrict athlete records to their owner and block client-side privilege escalation):
+
+```bash
+firebase deploy --only firestore:rules
+```
+
+Admin/Coach accounts must be granted the `admin` role server-side (via Firebase Auth Custom Claims `{ "admin": true }` using the Firebase Admin SDK, or by setting `role: "admin"` on the user's `athletes/{uid}` document in the Firebase Console).
+
+### 5. Run the Mobile App (Android)
 
 ```bash
 npm run mobile:android
@@ -101,7 +111,7 @@ Or build a debug APK:
 npm run mobile:build
 ```
 
-### 5. Run Legacy Web Prototypes
+### 6. Run Legacy Web Prototypes
 
 ```bash
 npm run dev

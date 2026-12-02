@@ -162,67 +162,46 @@ export function App() {
     }
   };
 
-  const handleEmailAuth = async (e, overrideEmail, overridePass) => {
+  const handleEmailAuth = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setAuthError("");
     setAuthLoading(true);
-    const loginEmail = overrideEmail || email;
-    const loginPass = overridePass || password;
     try {
       if (isRegisterMode) {
-        if (!regName.trim() || !loginEmail.trim() || !loginPass.trim()) {
+        if (!regName.trim() || !email.trim() || !password.trim()) {
           setAuthError("Please fill all required fields.");
           setAuthLoading(false);
           return;
         }
-        const user = await registerWithEmail(loginEmail, loginPass, {
+        if (password.trim().length < 8) {
+          setAuthError("Password must be at least 8 characters long.");
+          setAuthLoading(false);
+          return;
+        }
+        const user = await registerWithEmail(email, password, {
           name: regName.trim(),
           age: parseInt(regAge, 10) || null,
           gender: regGender,
           sport: regSport.trim() || "General Athletics",
           trainingLevel: regTrainingLevel,
-          role: "client",
         });
         setCurrentUser({
           id: user.uid,
           uid: user.uid,
           name: regName.trim(),
-          email: loginEmail.trim(),
+          email: email.trim(),
           age: parseInt(regAge, 10) || null,
           gender: regGender,
           sport: regSport.trim() || "General Athletics",
           trainingLevel: regTrainingLevel,
         });
       } else {
-        if (!loginEmail.trim() || !loginPass.trim()) {
+        if (!email.trim() || !password.trim()) {
           setAuthError("Please enter email and password.");
           setAuthLoading(false);
           return;
         }
-        let user = null;
-        try {
-          user = await loginWithEmail(loginEmail, loginPass);
-        } catch (authErr) {
-          const errCode = authErr?.code || "";
-          const errMsg = authErr?.message || "";
-          if (
-            errCode === "auth/user-not-found" ||
-            errCode === "auth/invalid-credential" ||
-            errMsg.includes("invalid-credential") ||
-            errMsg.includes("user-not-found")
-          ) {
-            try {
-              user = await registerWithEmail(loginEmail, loginPass, {
-                name: loginEmail.split("@")[0],
-                role: "client",
-              });
-            } catch (regErr) {
-              throw authErr;
-            }
-          } else {
-            throw authErr;
-          }
-        }
+        const user = await loginWithEmail(email, password);
         let profile = null;
         try {
           profile = await getAthleteProfile(user.uid);
@@ -232,7 +211,7 @@ export function App() {
         setCurrentUser({
           id: user.uid,
           uid: user.uid,
-          name: profile?.name || user.displayName || loginEmail.split("@")[0],
+          name: profile?.name || user.displayName || email.split("@")[0],
           email: user.email,
           age: profile?.age || null,
           gender: profile?.gender || "Unspecified",
@@ -499,66 +478,6 @@ export function App() {
             <button type="submit" disabled={authLoading} className="primary-button" style={{ padding: 14 }}>
               {authLoading ? "Processing..." : isRegisterMode ? "Create Account →" : "Sign In with Firebase →"}
             </button>
-
-            {!isRegisterMode && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail("test@example.com");
-                    setPassword("password123");
-                    handleEmailAuth(null, "test@example.com", "password123");
-                  }}
-                  className="secondary-button"
-                  style={{
-                    padding: 12,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                    borderColor: "#82f3db55",
-                    background: "#82f3db14",
-                    color: "#82f3db",
-                    fontWeight: 700,
-                    fontSize: 13,
-                  }}
-                >
-                  <Sparkles size={16} /> ⚡ Quick Demo Athlete Login
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentUser({
-                      id: "GUEST-" + Date.now().toString(36).toUpperCase(),
-                      uid: "GUEST-" + Date.now().toString(36).toUpperCase(),
-                      name: "Guest Athlete",
-                      email: "guest@pulsemind.app",
-                      age: 24,
-                      gender: "Unspecified",
-                      sport: "General Athletics",
-                      trainingLevel: "Elite Pro",
-                    });
-                    setScreen("client_app");
-                  }}
-                  className="secondary-button"
-                  style={{
-                    padding: 10,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                    borderColor: "#ffffff22",
-                    background: "#ffffff0a",
-                    color: "#8994aa",
-                    fontWeight: 600,
-                    fontSize: 12,
-                  }}
-                >
-                  <User size={14} /> Continue as Guest Athlete (Instant)
-                </button>
-              </>
-            )}
 
             <button
               type="button"
