@@ -30,43 +30,16 @@ import {
 
 let services = null;
 
+const viteEnv = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : {};
+const nodeEnv = typeof process !== "undefined" && process.env ? process.env : {};
+
 export const FIREBASE_CONFIG = {
-  apiKey:
-    (typeof process !== "undefined" &&
-      process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_API_KEY ||
-        process.env.VITE_FIREBASE_API_KEY)) ||
-    "AIzaSyDIxSqdpOF1uFIuRj7GKH2-SRvCP4ZsIXo",
-  authDomain:
-    (typeof process !== "undefined" &&
-      process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN ||
-        process.env.VITE_FIREBASE_AUTH_DOMAIN)) ||
-    "athelete-cbacd.firebaseapp.com",
-  projectId:
-    (typeof process !== "undefined" &&
-      process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ||
-        process.env.VITE_FIREBASE_PROJECT_ID)) ||
-    "athelete-cbacd",
-  storageBucket:
-    (typeof process !== "undefined" &&
-      process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-        process.env.VITE_FIREBASE_STORAGE_BUCKET)) ||
-    "athelete-cbacd.firebasestorage.app",
-  messagingSenderId:
-    (typeof process !== "undefined" &&
-      process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ||
-        process.env.VITE_FIREBASE_MESSAGING_SENDER_ID)) ||
-    "908708987805",
-  appId:
-    (typeof process !== "undefined" &&
-      process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_APP_ID ||
-        process.env.VITE_FIREBASE_APP_ID)) ||
-    "1:908708987805:android:9aa18f6f96a8d2f5216574",
+  apiKey: viteEnv.VITE_FIREBASE_API_KEY || nodeEnv.EXPO_PUBLIC_FIREBASE_API_KEY || nodeEnv.VITE_FIREBASE_API_KEY || "",
+  authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN || nodeEnv.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || nodeEnv.VITE_FIREBASE_AUTH_DOMAIN || "",
+  projectId: viteEnv.VITE_FIREBASE_PROJECT_ID || nodeEnv.EXPO_PUBLIC_FIREBASE_PROJECT_ID || nodeEnv.VITE_FIREBASE_PROJECT_ID || "",
+  storageBucket: viteEnv.VITE_FIREBASE_STORAGE_BUCKET || nodeEnv.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || nodeEnv.VITE_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || nodeEnv.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || nodeEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: viteEnv.VITE_FIREBASE_APP_ID || nodeEnv.EXPO_PUBLIC_FIREBASE_APP_ID || nodeEnv.VITE_FIREBASE_APP_ID || "",
 };
 
 // In-memory fallback cache

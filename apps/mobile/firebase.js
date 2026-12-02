@@ -63,39 +63,33 @@ export const FIREBASE_CONFIG = {
   apiKey:
     (typeof process !== "undefined" &&
       process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_API_KEY ||
-        process.env.VITE_FIREBASE_API_KEY)) ||
-    "AIzaSyDIxSqdpOF1uFIuRj7GKH2-SRvCP4ZsIXo",
+      process.env.EXPO_PUBLIC_FIREBASE_API_KEY) ||
+    "",
   authDomain:
     (typeof process !== "undefined" &&
       process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN ||
-        process.env.VITE_FIREBASE_AUTH_DOMAIN)) ||
-    "athelete-cbacd.firebaseapp.com",
+      process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN) ||
+    "",
   projectId:
     (typeof process !== "undefined" &&
       process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ||
-        process.env.VITE_FIREBASE_PROJECT_ID)) ||
-    "athelete-cbacd",
+      process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID) ||
+    "",
   storageBucket:
     (typeof process !== "undefined" &&
       process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-        process.env.VITE_FIREBASE_STORAGE_BUCKET)) ||
-    "athelete-cbacd.firebasestorage.app",
+      process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET) ||
+    "",
   messagingSenderId:
     (typeof process !== "undefined" &&
       process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ||
-        process.env.VITE_FIREBASE_MESSAGING_SENDER_ID)) ||
-    "908708987805",
+      process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID) ||
+    "",
   appId:
     (typeof process !== "undefined" &&
       process.env &&
-      (process.env.EXPO_PUBLIC_FIREBASE_APP_ID ||
-        process.env.VITE_FIREBASE_APP_ID)) ||
-    "1:908708987805:android:9aa18f6f96a8d2f5216574",
+      process.env.EXPO_PUBLIC_FIREBASE_APP_ID) ||
+    "",
 };
 
 // In-memory fallback cache
