@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build & cache outputs
+dist/
+build/
+.turbo/
+.expo/
+*.log
+
+# Environment & credentials
+.env
+.env.*
+!.env.example
+athelete-cbacd-firebase-adminsdk-*.json
+apps/mobile/android/app/google-services.json
+apps/mobile/android/app/debug.keystore
+
+# Android native build artifacts
+apps/mobile/android/.gradle/
+apps/mobile/android/.kotlin/
+apps/mobile/android/app/build/
+apps/mobile/android/build/
+apps/mobile/android/local.properties
+
+# Large binaries & archives
+*.apk
+*.aab
+report.zip
+V3_Combined_PhysioNet_QoL_Stress.zip
+
+# IDE & OS
+.idea/
+.DS_Store
+Thumbs.db

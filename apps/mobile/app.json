@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "PulseMind",
+    "slug": "pulsemind",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "jsEngine": "hermes",
+    "scheme": "pulsemind",
+    "android": {
+      "package": "com.pulsemind.app",
+      "googleServicesFile": "./android/app/google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#090b12"
+      }
+    },
+    "plugins": [
+      "expo-web-browser",
+      "expo-asset",
+      "expo-font"
+    ],
+    "platforms": [
+      "android",
+      "ios"
+    ]
+  }
+}

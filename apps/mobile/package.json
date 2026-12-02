@@ -1,0 +1,42 @@
+{
+  "name": "@athlete-monitor/mobile",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "build": "expo export",
+    "build:android": "cd android && gradlew.bat assembleDebug --no-daemon",
+    "lint": "eslint .",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "@athlete-monitor/firebase": "file:../../packages/firebase",
+    "@expo/vector-icons": "^14.1.0",
+    "@react-native-async-storage/async-storage": "^1.24.0",
+    "expo": "~53.0.27",
+    "expo-application": "~6.1.5",
+    "expo-asset": "~11.1.7",
+    "expo-auth-session": "~6.2.1",
+    "expo-constants": "~17.1.8",
+    "expo-crypto": "~14.1.5",
+    "expo-font": "~13.3.2",
+    "expo-linking": "~7.1.7",
+    "expo-status-bar": "~2.2.3",
+    "expo-web-browser": "~14.2.0",
+    "firebase": "^10.13.2",
+    "lucide-react-native": "^1.47.0",
+    "promise": "^8.3.0",
+    "react": "19.0.0",
+    "react-native": "0.79.6",
+    "react-native-safe-area-context": "5.4.0",
+    "react-native-screens": "~4.11.1",
+    "react-native-svg": "15.11.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@react-native-community/cli": "15.0.1",
+    "@react-native-community/cli-platform-android": "15.0.1"
+  },
+  "version": "1.0.0"
+}

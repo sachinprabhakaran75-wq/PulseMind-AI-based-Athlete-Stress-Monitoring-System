@@ -1,0 +1,12 @@
+{
+  "name": "@athlete-monitor/ui",
+  "private": true,
+  "main": "src/index.jsx",
+  "scripts": {
+    "build": "echo ui-package-ready",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "react": "^18.3.1"
+  }
+}

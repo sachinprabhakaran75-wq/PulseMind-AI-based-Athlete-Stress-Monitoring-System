@@ -1,0 +1,36 @@
+{
+  "features": [
+    "ecg_mean",
+    "ecg_std",
+    "ecg_range",
+    "ecg_rms",
+    "ppg_mean",
+    "ppg_std",
+    "ppg_range",
+    "ppg_rms",
+    "heart_rate_mean",
+    "heart_rate_std",
+    "eda_mean",
+    "eda_std",
+    "eda_range",
+    "eda_slope",
+    "temp_mean",
+    "temp_std",
+    "temp_slope",
+    "acc_x_mean",
+    "acc_y_mean",
+    "acc_z_mean",
+    "acc_mag_mean",
+    "acc_mag_std",
+    "gyro_x_mean",
+    "gyro_y_mean",
+    "gyro_z_mean",
+    "gyro_mag_mean",
+    "gyro_mag_std"
+  ],
+  "classes": [
+    "low",
+    "moderate",
+    "high"
+  ]
+}

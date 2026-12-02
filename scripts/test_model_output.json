@@ -1,0 +1,76 @@
+{
+  "test1": {
+    "inputs": {
+      "ecg_mean": null,
+      "ecg_std": null,
+      "ecg_range": null,
+      "ecg_rms": null,
+      "ppg_mean": null,
+      "ppg_std": null,
+      "ppg_range": null,
+      "ppg_rms": null,
+      "heart_rate_mean": null,
+      "heart_rate_std": null,
+      "eda_mean": null,
+      "eda_std": null,
+      "eda_range": null,
+      "eda_slope": null,
+      "temp_mean": null,
+      "temp_std": null,
+      "temp_slope": null,
+      "acc_x_mean": null,
+      "acc_y_mean": null,
+      "acc_z_mean": null,
+      "acc_mag_mean": null,
+      "acc_mag_std": null,
+      "gyro_x_mean": null,
+      "gyro_y_mean": null,
+      "gyro_z_mean": null,
+      "gyro_mag_mean": null,
+      "gyro_mag_std": null
+    },
+    "expected_probabilities": [
+      0.5290929675102234,
+      0.19518323242664337,
+      0.27572381496429443
+    ],
+    "expected_class": "LOW"
+  },
+  "test2": {
+    "inputs": {
+      "ecg_mean": 15.2,
+      "ecg_std": 1240.0,
+      "ecg_range": 15000.0,
+      "ecg_rms": 1240.5,
+      "ppg_mean": 0.05,
+      "ppg_std": 45.0,
+      "ppg_range": 650.0,
+      "ppg_rms": 45.1,
+      "heart_rate_mean": 95.0,
+      "heart_rate_std": 8.5,
+      "eda_mean": 2.8,
+      "eda_std": 0.65,
+      "eda_range": 3.2,
+      "eda_slope": 0.015,
+      "temp_mean": 36.8,
+      "temp_std": 0.15,
+      "temp_slope": 0.0003,
+      "acc_x_mean": -20.0,
+      "acc_y_mean": 15.0,
+      "acc_z_mean": 45.0,
+      "acc_mag_mean": 51.5,
+      "acc_mag_std": 3.2,
+      "gyro_x_mean": 0.1,
+      "gyro_y_mean": -0.2,
+      "gyro_z_mean": 0.05,
+      "gyro_mag_mean": 0.25,
+      "gyro_mag_std": 0.05
+    },
+    "expected_probabilities": [
+      0.7791187763214111,
+      0.21537591516971588,
+      0.005505313165485859
+    ],
+    "expected_class": "LOW"
+  }
+}

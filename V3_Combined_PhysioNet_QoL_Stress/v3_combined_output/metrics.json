@@ -1,0 +1,69 @@
+{
+  "test_accuracy": 0.45121951219512196,
+  "test_macro_f1": 0.45388509141516353,
+  "classification_report": {
+    "low": {
+      "precision": 0.47368421052631576,
+      "recall": 0.23076923076923078,
+      "f1-score": 0.3103448275862069,
+      "support": 39.0
+    },
+    "moderate": {
+      "precision": 0.4230769230769231,
+      "recall": 0.6470588235294118,
+      "f1-score": 0.5116279069767442,
+      "support": 17.0
+    },
+    "high": {
+      "precision": 0.4594594594594595,
+      "recall": 0.6538461538461539,
+      "f1-score": 0.5396825396825397,
+      "support": 26.0
+    },
+    "accuracy": 0.45121951219512196,
+    "macro avg": {
+      "precision": 0.4520735310208994,
+      "recall": 0.5105580693815988,
+      "f1-score": 0.45388509141516353,
+      "support": 82.0
+    },
+    "weighted avg": {
+      "precision": 0.45868216888756047,
+      "recall": 0.45121951219512196,
+      "f1-score": 0.4247910820269848,
+      "support": 82.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      9,
+      11,
+      19
+    ],
+    [
+      5,
+      11,
+      1
+    ],
+    [
+      5,
+      4,
+      17
+    ]
+  ],
+  "train_rows": 96,
+  "val_rows": 95,
+  "test_rows": 82,
+  "train_participants": 35,
+  "val_participants": 35,
+  "test_participants": 31,
+  "rows_by_dataset": {
+    "PhysioNet": 141,
+    "QoL_Stress": 132
+  },
+  "class_counts": {
+    "0": 114,
+    "1": 66,
+    "2": 93
+  }
+}
